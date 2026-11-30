@@ -24,6 +24,26 @@ def web_Search(query: str) -> str:
 
     return "\n ----- \n".join(out)
 
-results = web_Search.invoke("What are the recent news of AI?")
+tavilyResults = web_Search.invoke("What are the recent news of AI?")
 
-print(results)
+print(tavilyResults)
+
+
+@tool
+def scrape_url(url: str)-> str:
+    """Scrape and return clean text content from a given URL for deeper reading"""
+    try:
+        res = requests.get(url, timeout=8, headers = {"User-Agent": "Mozilla/5.0"})
+        soup = BeautifulSoup(res.text, "html.parser")
+
+        for tag in soup(['script', "style", "nav", "footer"]):
+            tag.decompose()
+
+        return soup.get_text(separator=" ", strip=True)[:3000]
+
+    except Exception as e:
+        return f"Could not scrape URL: {str(e)}"
+
+bSoupResults = scrape_url.invoke("https://aimlinsights.com/ai-is-moving-fast-again-biggest-ai-updates-today")
+
+print(bSoupResults)
