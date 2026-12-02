@@ -12,9 +12,9 @@ tavily = TavilyClient(api_key=os.getenv("TAVILY_API_KEY"))
 
 @tool
 def web_Search(query: str) -> str:
-    """Search the web for recent and reliable information on a topic. Returns Ttiles, URLs and snippets."""
+    """Search the web for recent and reliable information on a topic. Returns Ttiles, URLs and snippets. Exclude pdf sources"""
 
-    data = tavily.search(query=query, max_results=5)
+    data = tavily.search(query=query, max_results=1)
     out = []
 
     for r in data['results']:
@@ -24,26 +24,52 @@ def web_Search(query: str) -> str:
 
     return "\n ----- \n".join(out)
 
-tavilyResults = web_Search.invoke("What are the recent news of AI?")
+# tavilyResults = web_Search.invoke("What are the recent news of AI?")
 
-print(tavilyResults)
+# print(tavilyResults)
+
 
 
 @tool
-def scrape_url(url: str)-> str:
-    """Scrape and return clean text content from a given URL for deeper reading"""
-    try:
-        res = requests.get(url, timeout=8, headers = {"User-Agent": "Mozilla/5.0"})
-        soup = BeautifulSoup(res.text, "html.parser")
+def scrape_url(url: str) -> str:
+    """Scrape and return clean text content from a given URL."""
 
-        for tag in soup(['script', "style", "nav", "footer"]):
+    print(f"\n[SCRAPER] Starting: {url}")
+
+    try:
+        res = requests.get(
+            url,
+            timeout=10,
+            headers={"User-Agent": "Mozilla/5.0"}
+        )
+
+        print(f"[SCRAPER] HTTP Status: {res.status_code}")
+
+        res.raise_for_status()
+
+        soup = BeautifulSoup(res.text, "lxml")
+
+        for tag in soup([
+            "script", "style", "nav", "footer",
+            "header", "aside", "noscript"
+        ]):
             tag.decompose()
 
-        return soup.get_text(separator=" ", strip=True)[:3000]
+        main = soup.find("article") or soup.find("main") or soup.body
 
-    except Exception as e:
+        if not main:
+            return "No readable content found."
+
+        content = main.get_text(separator=" ", strip=True)
+
+        print(f"[SCRAPER] Extracted {len(content)} characters")
+
+        return content[:2500]
+
+    except requests.RequestException as e:
+        print(f"[SCRAPER ERROR] {e}")
         return f"Could not scrape URL: {str(e)}"
 
-bSoupResults = scrape_url.invoke("https://aimlinsights.com/ai-is-moving-fast-again-biggest-ai-updates-today")
+# bSoupResults = scrape_url.invoke("https://aimlinsights.com/ai-is-moving-fast-again-biggest-ai-updates-today")
 
-print(bSoupResults)
+# print(bSoupResults)
