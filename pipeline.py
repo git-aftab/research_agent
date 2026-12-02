@@ -63,6 +63,8 @@ def run_research_pipeline(topic: str) -> dict:
         "report": state["report"]
     })
 
+    print("\nCritic Output:\n", state["feedback"])
+
     return state
 
 
