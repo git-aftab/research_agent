@@ -3,6 +3,7 @@ import requests
 from bs4 import BeautifulSoup
 from tavily import TavilyClient
 from rich import print
+from urllib.parse import urlparse
 
 import os
 from dotenv import load_dotenv
@@ -12,15 +13,22 @@ tavily = TavilyClient(api_key=os.getenv("TAVILY_API_KEY"))
 
 @tool
 def web_Search(query: str) -> str:
-    """Search the web for recent and reliable information on a topic. Returns Ttiles, URLs and snippets. Exclude pdf sources"""
+    """Search the web and return titles, URLs, and snippets for non-PDF sources."""
 
-    data = tavily.search(query=query, max_results=1)
+    data = tavily.search(query=query, max_results=5)
     out = []
 
     for r in data['results']:
+        url = r.get("url", "")
+        path = urlparse(url).path.lower()
+        if path.endswith(".pdf"):
+            continue
         out.append(
-            f"Title: {r["title"]}\nURL: {r['url']}\nSnippet: {r['content'][:300]}\n"
+            f"Title: {r.get('title', 'Untitled')}\nURL: {url}\nSnippet: {r.get('content', '')[:300]}\n"
         )
+
+    if not out:
+        return "No non-PDF search results were found."
 
     return "\n ----- \n".join(out)
 
@@ -46,6 +54,10 @@ def scrape_url(url: str) -> str:
         print(f"[SCRAPER] HTTP Status: {res.status_code}")
 
         res.raise_for_status()
+
+        content_type = res.headers.get("Content-Type", "").lower()
+        if "application/pdf" in content_type or urlparse(res.url).path.lower().endswith(".pdf"):
+            return "This URL points to a PDF, which the current scraper does not support."
 
         soup = BeautifulSoup(res.text, "lxml")
 

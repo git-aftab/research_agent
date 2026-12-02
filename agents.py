@@ -18,6 +18,12 @@ def build_search_agent():
     return create_agent(
         model= llm,
         tools=[web_Search],
+        system_prompt="""
+        You are a web research search agent.
+        Always call web_Search for the user's query before answering.
+        Preserve the URLs returned by web_Search exactly in your response.
+        Do not answer from memory or invent sources.
+        """
     )
 
 # end Agent
@@ -108,8 +114,8 @@ critic_prompt = ChatPromptTemplate.from_messages([
     Review the research report below and evaluate it strictly.
 
     Report:
-    {Report}
+    {report}
     """)
 ])
 
-critic_chain = critic_prompt | llm | StrOutputParser
+critic_chain = critic_prompt | llm | StrOutputParser()

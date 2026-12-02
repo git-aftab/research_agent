@@ -25,7 +25,7 @@ def run_research_pipeline(topic: str) -> dict:
     print("\n" + "="*50)
 
     # Step 2: Reader agent
-    reader_agent = build_search_agent()
+    reader_agent = build_reader_agent()
     scrapped_content = reader_agent.invoke({
         "messages": [("user",
                       f"Based on the following search result about '{topic}'"
@@ -68,4 +68,6 @@ def run_research_pipeline(topic: str) -> dict:
 
 if __name__ == "__main__":
     topic = input("Enter a research topic: ")
-    run_research_pipeline(topic)
+    result = run_research_pipeline(topic)
+
+    print(result)
